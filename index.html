@@ -799,6 +799,8 @@ const RESPALDO = {
   precio_jersey: 16,
   precio_rompeviento: 22,
   precio_bolso: 15,
+  precio_balaclava: null,
+  precio_mangas: null,
   tasa_bcv: null,
   fecha_tasa: '',
   tallas: {
@@ -826,7 +828,13 @@ const PRENDAS = [
     fotos: ['rompeviento-frente.webp', 'rompeviento-espalda.webp'] },
   { id: 'bolso', nombre: 'Bolso porta casco', clave: 'precio_bolso', sinTalla: true,
     desc: 'Con franjas reflectivas · el mismo del Pack Motero',
-    fotos: ['pack-2.webp', 'pack-1.webp'], lados: ['De día', 'Reflectivo'], mini: 'pack-mini.webp' }
+    fotos: ['pack-2.webp', 'pack-1.webp'], lados: ['De día', 'Reflectivo'], mini: 'pack-mini.webp' },
+  { id: 'balaclava', nombre: 'Balaclava', clave: 'precio_balaclava', sinTalla: true, nuevoExtra: true,
+    desc: 'Balaclava oficial Biker Mérida · se vende por separado',
+    fotos: ['pack-4.webp'] },
+  { id: 'mangas', nombre: 'Mangas (par)', clave: 'precio_mangas', sinTalla: true, nuevoExtra: true,
+    desc: 'Un par de mangas oficiales Biker Mérida · se vende por separado',
+    fotos: ['pack-4.webp'] }
 ];
 const CORTES = ['Dama', 'Caballero', 'Niño'];
 const METODOS = {
@@ -964,8 +972,14 @@ function agregarPack(n, tipo) {
   carrito[k] = Math.max(0, Math.min(MAX_PACKS - carrito[otro], carrito[k] + n));
   guardarCarrito(); toast((k === 'packs' ? 'Pack Motero Completo' : 'Pack Motero Brazaletes') + ' agregado ✓');
 }
+function extraNuevoDisponible(id) {
+  const def = PRENDAS.find(p => p.id === id);
+  return !def || !def.nuevoExtra || (cfgViva && Number.isFinite(cfg[def.clave]) && cfg[def.clave] > 0);
+}
+function extrasNuevosDisponibles() { return carrito.prendas.every(p => extraNuevoDisponible(p.tipo)); }
 function agregarPrenda(id) {
   const s = sel[id], errEl = $('#err-' + id), def = PRENDAS.find(p => p.id === id);
+  if (!extraNuevoDisponible(id)) { toast('Producto no disponible. Actualiza la conexión con la tienda.'); return; }
   if (def.sinTalla) {
     const ex = carrito.prendas.find(p => p.tipo === id);
     if (ex) ex.cantidad = Math.min(MAX_PRENDA, ex.cantidad + s.cant);
@@ -1045,21 +1059,23 @@ function pintarPrendas() {
     const s = sel[p.id], pr = cfg[p.clave];
     const tallas = s.corte ? ((cfg.tallas || RESPALDO.tallas)[s.corte] || []) : [];
     return '<article class="prenda">' +
-      '<div class="foto' + (s.lado ? ' esp' : '') + (p.sinTalla ? ' foto-cubre' : '') + '">' +
+      '<div class="foto' + (s.lado ? ' esp' : '') + (p.sinTalla && p.fotos.length > 1 ? ' foto-cubre' : '') + '">' +
         '<img class="a" src="' + p.fotos[0] + '" alt="' + esc(p.nombre) + '" loading="lazy" width="640" height="640">' +
+        (p.fotos.length > 1 ?
         '<img class="b" src="' + p.fotos[1] + '" alt="' + esc(p.nombre) + ' (otra vista)" loading="lazy" width="640" height="640">' +
-        '<div class="lados"><button type="button" data-lado="0" data-p="' + p.id + '" class="' + (s.lado ? '' : 'on') + '">' + (p.lados ? p.lados[0] : 'Frente') + '</button><button type="button" data-lado="1" data-p="' + p.id + '" class="' + (s.lado ? 'on' : '') + '">' + (p.lados ? p.lados[1] : 'Espalda') + '</button></div>' +
+        '<div class="lados"><button type="button" data-lado="0" data-p="' + p.id + '" class="' + (s.lado ? '' : 'on') + '">' + (p.lados ? p.lados[0] : 'Frente') + '</button><button type="button" data-lado="1" data-p="' + p.id + '" class="' + (s.lado ? 'on' : '') + '">' + (p.lados ? p.lados[1] : 'Espalda') + '</button></div>' : '') +
       '</div>' +
       '<div class="info">' +
         '<h3 class="disp">' + esc(p.nombre) + '</h3>' +
         '<div class="precio"><span class="usd">' + (pr ? usd(pr) : '—') + '</span><span class="bs">' + (pr ? lineaBs(pr) : '') + '</span></div>' +
         '<div class="nota-fab">' + esc(p.desc) + '</div>' +
         (cfg.tienda_abierta ?
+          (!extraNuevoDisponible(p.id) ? '<div class="cerrado"><b>' + (cfgViva ? 'No disponible' : 'Consultando disponibilidad…') + '</b></div>' :
           (p.sinTalla ? '' : '<div class="lbl">Corte</div><div class="seg">' + CORTES.map(c => '<button type="button" data-corte="' + c + '" data-p="' + p.id + '" class="' + (c === s.corte ? 'on' : '') + '">' + c + '</button>').join('') + '</div>') +
           (s.corte && !p.sinTalla ? '<div class="lbl">Talla · ' + s.corte + '</div><div class="tallas">' + tallas.map(t => '<button type="button" data-talla="' + t + '" data-p="' + p.id + '" class="' + (t === s.talla ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' : '') +
           '<div class="lbl">Cantidad</div>' +
           '<div class="compra"><div class="qty"><button type="button" data-q="-1" data-p="' + p.id + '" aria-label="Menos">−</button><span>' + s.cant + '</span><button type="button" data-q="1" data-p="' + p.id + '" aria-label="Más">+</button></div>' +
-          '<button type="button" class="cta" data-add="' + p.id + '">Agregar al carrito</button></div><div class="err-inline" id="err-' + p.id + '"></div>'
+          '<button type="button" class="cta" data-add="' + p.id + '">Agregar al carrito</button></div><div class="err-inline" id="err-' + p.id + '"></div>')
           : '<div class="cerrado"><b>Tienda cerrada</b></div>') +
       '</div></article>';
   }).join('');
@@ -1190,7 +1206,7 @@ function pintarCarrito() {
     guardarCarrito(); pintarCarrito(); $('#barra').classList.remove('on');
   });
   cuerpo.querySelector('[data-cerrar2]').onclick = cerrarPaneles;
-  $('#irCheckout').onclick = () => { pintarCheckout(); abrir('#pCheckout'); };
+  $('#irCheckout').onclick = () => { if (!extrasNuevosDisponibles()) { toast('Confirma la disponibilidad de los extras o retíralos del carrito.'); return; } pintarCheckout(); abrir('#pCheckout'); };
 }
 function resumenTotales() {
   const t = total();
@@ -1337,7 +1353,7 @@ const REGLAS = {
     [$('#fCorreo'), /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('#fCorreo').value.trim())]
   ],
   detalle: () => {
-    const r = [[null, unidades() > 0]];
+    const r = [[null, unidades() > 0], [null, extrasNuevosDisponibles()]];
     $$('#pilotos .piloto').forEach(p => {
       r.push([p.querySelector('[data-pn]'), p.querySelector('[data-pn]').value.trim().length >= 3]);
       r.push([p.querySelector('[data-pc]'), docOk(p.querySelector('[data-pc]').value)]);
