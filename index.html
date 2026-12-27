@@ -1028,11 +1028,11 @@ function pintarPack() {
   $('#cuadroBrazaletes').hidden = !pb;
   $$('.dp')[1].hidden = !pb;
   const et = $('#etapaTxt');
-  if (!cfg.tienda_abierta) et.textContent = 'Tienda cerrada por el momento';
+  if (!cfg.tienda_abierta) et.textContent = 'Preventa finalizada · ¡Podrás adquirir tu Pack Motero en la taquilla del evento!';
   else if (cfg.pack_vigente) et.textContent = cfg.etapa + ' · Tarifa especial válida hasta el ' + fechaLarga(cfg.fecha_limite);
   else et.textContent = 'Próxima preventa: muy pronto';
   const cajas = ['#compraPack', '#compraBraz'];
-  if (!cfg.tienda_abierta) { cajas.forEach(c => $(c).innerHTML = '<div class="cerrado"><b>Tienda cerrada</b>Vuelve pronto.</div>'); return; }
+  if (!cfg.tienda_abierta) { cajas.forEach(c => $(c).innerHTML = '<div class="cerrado"><b>' + (c === '#compraPack' ? 'Solo disponible en preventa' : 'Disponible en la taquilla del evento') + '</b>¡Te esperamos este 3, 4, 5 y 6 de enero!</div>'); return; }
   if (!cfg.pack_vigente) { cajas.forEach(c => $(c).innerHTML = '<div class="cerrado"><b>Próxima preventa: muy pronto</b>Síguenos en @bikermerida para enterarte primero.</div>'); return; }
   $('#compraPack').innerHTML = cajaCompra(packCant, 'data-pk', 'addPack');
   $('#compraBraz').innerHTML = cajaCompra(brazCant, 'data-bz', 'addBraz');
@@ -1064,7 +1064,7 @@ function pintarPrendas() {
           '<div class="lbl">Cantidad</div>' +
           '<div class="compra"><div class="qty"><button type="button" data-q="-1" data-p="' + p.id + '" aria-label="Menos">−</button><span>' + s.cant + '</span><button type="button" data-q="1" data-p="' + p.id + '" aria-label="Más">+</button></div>' +
           '<button type="button" class="cta" data-add="' + p.id + '">Agregar al carrito</button></div><div class="err-inline" id="err-' + p.id + '"></div>')
-          : '<div class="cerrado"><b>Tienda cerrada</b></div>') +
+          : '<div class="cerrado"><b>Disponible en la taquilla del evento</b></div>') +
       '</div></article>';
   }).join('');
 }
